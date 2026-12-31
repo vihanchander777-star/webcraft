@@ -1,0 +1,19 @@
+
+{
+  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  "name": "webcraft",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-31",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "webcraft-db",
+      "database_id": "c8819736-2643-4c55-b40c-1ae7161bb970"
+    }
+  ]
+}
