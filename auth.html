@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account | Webcraft</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #0b1020;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      border: 1px solid #29334d;
+      border-radius: 18px;
+      background: #151d32;
+    }
+    h1 { margin-top: 0; }
+    p { color: #aab5ca; line-height: 1.5; }
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 9px 0;
+      border: 1px solid #394661;
+      border-radius: 9px;
+      background: #0d1426;
+      color: white;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 9px;
+      background: #7865ff;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .switch {
+      background: transparent;
+      color: #a99aff;
+    }
+    #message { min-height: 24px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Webcraft</h1>
+    <p id="description">Create your account to start building websites.</p>
+
+    <form id="accountForm">
+      <input id="email" type="email"
+        placeholder="Email address" autocomplete="email" required>
+
+      <input id="password" type="password"
+        placeholder="Password (minimum 12 characters)"
+        autocomplete="new-password" minlength="12" maxlength="128" required>
+
+      <button id="submitButton" type="submit">Create account</button>
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <button class="switch" id="switchButton" type="button">
+      Already have an account? Log in
+    </button>
+
+    <section id="dashboard" class="hidden">
+      <h2>Welcome to Webcraft</h2>
+      <p id="userEmail"></p>
+      <button id="logoutButton" type="button">Log out</button>
+    </section>
+  </main>
+
+  <script>
+    let mode = "signup";
+
+    const form = document.getElementById("accountForm");
+    const email = document.getElementById("email");
+    const password = document.getElementById("password");
+    const message = document.getElementById("message");
+    const description = document.getElementById("description");
+    const submitButton = document.getElementById("submitButton");
+    const switchButton = document.getElementById("switchButton");
+    const dashboard = document.getElementById("dashboard");
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const signup = mode === "signup";
+
+      description.textContent = signup
+        ? "Create your account to start building websites."
+        : "Log in to your Webcraft account.";
+
+      submitButton.textContent = signup ? "Create account" : "Log in";
+      password.autocomplete = signup ? "new-password" : "current-password";
+      switchButton.textContent = signup
+        ? "Already have an account? Log in"
+        : "New to Webcraft? Create account";
+      message.textContent = "";
+    }
+
+    switchButton.addEventListener("click", () => {
+      setMode(mode === "signup" ? "login" : "signup");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "Please wait...";
+      submitButton.disabled = true;
+
+      try {
+        const response = await fetch(
+          mode === "signup" ? "/api/signup" : "/api/login",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({
+              email: email.value,
+              password: password.value
+            })
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) throw new Error(data.error || "Request failed.");
+
+        showDashboard(data.user);
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    function showDashboard(user) {
+      form.classList.add("hidden");
+      switchButton.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+      description.textContent = "Your account is ready.";
+      document.getElementById("userEmail").textContent = user.email;
+      message.textContent = "";
+    }
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      await fetch("/api/logout", {
+        method: "POST",
+        credentials: "same-origin"
+      });
+      location.reload();
+    });
+
+    async function checkSession() {
+      try {
+        const response = await fetch("/api/me", {
+          credentials: "same-origin"
+        });
+        if (response.ok) {
+          const data = await response.json();
+          showDashboard(data.user);
+        }
+      } catch {
+        message.textContent = "Could not check your session.";
+      }
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>
